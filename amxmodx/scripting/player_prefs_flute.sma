@@ -35,7 +35,7 @@ new bool: g_bDebugMode;
 
 public plugin_init()
 {
-  register_plugin("Player Prefs — Flute REST Provider", "1.0.1", "ufame");
+  register_plugin("Player Prefs — Flute REST Provider", "1.0.2", "ufame");
 
   g_bDebugMode = bool: (plugin_flags() & AMX_FLAG_DEBUG);
 }

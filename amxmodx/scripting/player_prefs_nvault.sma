@@ -13,7 +13,7 @@ new Array: g_aKeys = Invalid_Array;
 
 public plugin_init()
 {
-  register_plugin("Player Prefs — nVault Provider", "1.0.0", "Psycrow");
+  register_plugin("Player Prefs — nVault Provider", "1.0.1", "Psycrow");
 }
 
 public plugin_end()

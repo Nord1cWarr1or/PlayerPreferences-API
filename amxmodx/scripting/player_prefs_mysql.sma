@@ -25,7 +25,7 @@ new g_szQuery[MAX_QUERY_LENGTH];
 
 public plugin_init()
 {
-  register_plugin("Player Prefs — MySQL Provider", "1.0.0", "ufame");
+  register_plugin("Player Prefs — MySQL Provider", "1.0.1", "ufame");
 }
 
 public pp_provider_connect()

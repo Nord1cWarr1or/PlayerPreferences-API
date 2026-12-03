@@ -31,7 +31,7 @@ new g_iProviderForwards[ProviderForward];
 
 public plugin_init()
 {
-  register_plugin("Player Prefs Core", "1.0.2", "ufame");
+  register_plugin("Player Prefs Core", "1.0.3", "ufame");
 
   g_tKeyDefaults = TrieCreate();
 

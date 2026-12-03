@@ -24,7 +24,7 @@ new g_szQuery[MAX_QUERY_LENGTH];
 
 public plugin_init()
 {
-    register_plugin("Player Prefs — SQLite Provider", "1.0.0", "Nordic Warrior");
+    register_plugin("Player Prefs — SQLite Provider", "1.0.1", "Nordic Warrior");
 }
 
 public pp_provider_connect()
