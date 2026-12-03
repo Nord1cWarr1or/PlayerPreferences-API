@@ -324,7 +324,7 @@ bool: ReadConfig()
 {
   if (!file_exists(CONFIG_FILE))
   {
-    log_error(AMX_ERR_NATIVE, "[PP Flute] Config file not found: %s", CONFIG_FILE);
+    log_amx("[PP Flute] Config file not found: %s", CONFIG_FILE);
     return false;
   }
 

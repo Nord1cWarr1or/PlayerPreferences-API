@@ -58,6 +58,9 @@ public pp_provider_load_keys()
 
 public pp_provider_load_player(const playerIndex, const authId[])
 {
+  if (g_nvHandle == INVALID_HANDLE)
+    return;
+
   new keysNum = ArraySize(g_aKeys);
   new nvKey[MAX_KEY_LENGTH + MAX_AUTHID_LENGTH];
   new key[MAX_KEY_LENGTH], value[MAX_VALUE_LENGTH];
@@ -79,6 +82,9 @@ public pp_provider_load_player(const playerIndex, const authId[])
 
 public pp_provider_save_pref(const playerIndex, const authId[], const key[], const value[])
 {
+  if (g_nvHandle == INVALID_HANDLE)
+    return;
+
   new nvKey[MAX_KEY_LENGTH + MAX_AUTHID_LENGTH];
   FormatKey(nvKey, charsmax(nvKey), authId, key);
 
@@ -87,6 +93,9 @@ public pp_provider_save_pref(const playerIndex, const authId[], const key[], con
 
 public pp_provider_register_key(const key[], const defaultValue[])
 {
+  if (g_aKeys == Invalid_Array)
+    return;
+
   ArrayPushString(g_aKeys, key);
 }
 
@@ -99,7 +108,7 @@ bool: ReadConfig()
 {
   if (!file_exists(CONFIG_FILE))
   {
-    log_error(AMX_ERR_NATIVE, "[PP nVault] Config file not found: %s", CONFIG_FILE);
+    log_amx("[PP nVault] Config file not found: %s", CONFIG_FILE);
     return false;
   }
 

@@ -17,8 +17,14 @@ enum _: ProviderForward
   ProviderForward_RegisterKey   // pp_provider_register_key(szKey[], szDefaultValue[])
 };
 
+const TASK_ID_LOAD_RETRY = 100;
+const PLAYER_LOAD_MAX_ATTEMPTS = 3;
+const Float: PLAYER_LOAD_RETRY_DELAY = 5.0;
+
 new Trie: g_tPlayerPrefs[MAX_PLAYERS + 1];
 new bool: g_bPlayerLoaded[MAX_PLAYERS + 1];
+new g_iLoadAttempts[MAX_PLAYERS + 1];
+new bool: g_bProviderFailed;
 new Trie: g_tKeyDefaults;
 new g_iPublicForwards[PublicForward];
 new g_iProviderForwards[ProviderForward];
@@ -220,7 +226,9 @@ public bool: Native_RegisterKey(plugin, argc)
   get_string(arg_default, szDefault, charsmax(szDefault));
 
   TrieSetString(g_tKeyDefaults, szKey, szDefault);
-  ExecuteForward(g_iProviderForwards[ProviderForward_RegisterKey], _, szKey, szDefault);
+
+  if (!g_bProviderFailed)
+    ExecuteForward(g_iProviderForwards[ProviderForward_RegisterKey], _, szKey, szDefault);
 
   return true;
 }
@@ -229,6 +237,12 @@ public Native_ProviderReady(plugin, argc)
 {
   enum { arg_success = 1 };
   new bool: bSuccess = bool: get_param(arg_success);
+
+  g_bProviderFailed = !bSuccess;
+
+  // A provider that failed to start has no connection: calling its handlers only produces runtime errors
+  if (!bSuccess)
+    log_amx("[PP Core] Provider is not available: preferences will not be loaded or saved.");
 
   if (bSuccess)
     ExecuteForward(g_iProviderForwards[ProviderForward_LoadKeys]);
@@ -264,6 +278,11 @@ public Native_ProviderPrefLoaded(plugin, argc)
   enum { arg_player = 1, arg_key, arg_value };
 
   new playerIndex = get_param(arg_player);
+
+  // Late answer to a repeated load request: the profile is already in use
+  if (g_bPlayerLoaded[playerIndex])
+    return;
+
   new szKey[MAX_KEY_LENGTH], szValue[MAX_VALUE_LENGTH];
   get_string(arg_key,   szKey,   charsmax(szKey));
   get_string(arg_value, szValue, charsmax(szValue));
@@ -279,10 +298,14 @@ public Native_ProviderPlayerDone(plugin, argc)
   enum { arg_player = 1 };
   new playerIndex = get_param(arg_player);
 
+  if (g_bPlayerLoaded[playerIndex])
+    return;
+
   if (g_tPlayerPrefs[playerIndex] == Invalid_Trie)
     g_tPlayerPrefs[playerIndex] = TrieCreate();
 
   g_bPlayerLoaded[playerIndex] = true;
+  remove_task(TASK_ID_LOAD_RETRY + playerIndex);
 
   ExecuteForward(g_iPublicForwards[PublicForward_PlayerLoaded], _, playerIndex);
 }
@@ -290,6 +313,8 @@ public Native_ProviderPlayerDone(plugin, argc)
 ResetPlayerState(playerIndex)
 {
   g_bPlayerLoaded[playerIndex] = false;
+  g_iLoadAttempts[playerIndex] = 0;
+  remove_task(TASK_ID_LOAD_RETRY + playerIndex);
 
   if (g_tPlayerPrefs[playerIndex] != Invalid_Trie)
   {
@@ -300,10 +325,38 @@ ResetPlayerState(playerIndex)
 
 RequestPlayerLoad(playerIndex)
 {
+  if (g_bProviderFailed)
+    return;
+
   new szAuthId[MAX_AUTHID_LENGTH];
   get_user_authid(playerIndex, szAuthId, charsmax(szAuthId));
 
+  g_iLoadAttempts[playerIndex]++;
+
   ExecuteForward(g_iProviderForwards[ProviderForward_LoadPlayer], _, playerIndex, szAuthId);
+
+  // A provider answers with pp_provider_player_done only when its queries succeed: ask again if it stays silent
+  if (g_iLoadAttempts[playerIndex] < PLAYER_LOAD_MAX_ATTEMPTS)
+  {
+    remove_task(TASK_ID_LOAD_RETRY + playerIndex);
+    set_task(PLAYER_LOAD_RETRY_DELAY, "Task_RetryPlayerLoad", TASK_ID_LOAD_RETRY + playerIndex);
+  }
+  else
+  {
+    remove_task(TASK_ID_LOAD_RETRY + playerIndex);
+  }
+}
+
+public Task_RetryPlayerLoad(taskId)
+{
+  new playerIndex = taskId - TASK_ID_LOAD_RETRY;
+
+  if (!is_user_connected(playerIndex) || g_bPlayerLoaded[playerIndex] || g_bProviderFailed)
+    return;
+
+  log_amx("[PP Core] Player %d is still not loaded, retrying (%d/%d).", playerIndex, g_iLoadAttempts[playerIndex] + 1, PLAYER_LOAD_MAX_ATTEMPTS);
+
+  RequestPlayerLoad(playerIndex);
 }
 
 bool: ResolveValue(playerIndex, const szKey[], szDest[], iDestLen)
@@ -336,8 +389,13 @@ bool: CommitPreference(playerIndex, const szKey[], const szValue[], const szDefa
   get_user_authid(playerIndex, szAuthId, charsmax(szAuthId));
 
   TrieSetString(g_tKeyDefaults, szKey, szDefaultValue);
-  ExecuteForward(g_iProviderForwards[ProviderForward_RegisterKey], _, szKey, szDefaultValue);
-  ExecuteForward(g_iProviderForwards[ProviderForward_SavePref], _, playerIndex, szAuthId, szKey, szValue);
+
+  if (!g_bProviderFailed)
+  {
+    ExecuteForward(g_iProviderForwards[ProviderForward_RegisterKey], _, szKey, szDefaultValue);
+    ExecuteForward(g_iProviderForwards[ProviderForward_SavePref], _, playerIndex, szAuthId, szKey, szValue);
+  }
+
   ExecuteForward(g_iPublicForwards[PublicForward_PlayerSaved], _, playerIndex);
 
   return true;

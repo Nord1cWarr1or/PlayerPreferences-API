@@ -34,6 +34,9 @@ public pp_provider_connect()
 
 public pp_provider_load_keys()
 {
+    if (g_hSqlTuple == Empty_Handle)
+        return;
+
     formatex(g_szQuery, charsmax(g_szQuery),
         "SELECT `key`, `default_value` \
         FROM `pp_keys`;"
@@ -44,6 +47,9 @@ public pp_provider_load_keys()
 
 public pp_provider_load_player(const playerIndex, const authId[])
 {
+    if (g_hSqlTuple == Empty_Handle)
+        return;
+
     formatex(g_szQuery, charsmax(g_szQuery),
         "SELECT `id` \
         FROM `pp_players` \
@@ -60,6 +66,9 @@ public pp_provider_load_player(const playerIndex, const authId[])
 
 public pp_provider_save_pref(const playerIndex, const authId[], const key[], const value[])
 {
+    if (g_hSqlTuple == Empty_Handle)
+        return;
+
     new safeKey[MAX_KEY_LENGTH * 2], safeValue[MAX_VALUE_LENGTH * 2];
     QuoteString(key, safeKey, charsmax(safeKey));
     QuoteString(value, safeValue, charsmax(safeValue));
@@ -92,6 +101,9 @@ public pp_provider_save_pref(const playerIndex, const authId[], const key[], con
 
 public pp_provider_register_key(const key[], const defaultValue[])
 {
+    if (g_hSqlTuple == Empty_Handle)
+        return;
+
     new safeKey[MAX_KEY_LENGTH * 2], safeDefault[MAX_VALUE_LENGTH * 2];
     QuoteString(key, safeKey, charsmax(safeKey));
     QuoteString(defaultValue, safeDefault, charsmax(safeDefault));
